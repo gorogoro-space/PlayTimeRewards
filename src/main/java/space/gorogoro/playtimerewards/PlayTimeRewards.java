@@ -5,15 +5,18 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.ToLongFunction;
 import java.util.logging.Level;
 
 /**
@@ -83,6 +86,9 @@ public final class PlayTimeRewards extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(tracker, this);
         VoteListener.register(this);
+        // ほかのプラグイン(MinaraiGuard など)が放置を除いたプレイ時間を取れるよう、Java 標準の型で登録する。
+        // お互いのクラスを参照しないため、PlugMan で読み込み直しても動く。停止時は Bukkit が自動で登録を外す
+        getServer().getServicesManager().register(playTimeServiceType(), this::activePlayMillis, this, ServicePriority.Normal);
 
         PluginCommand command = getCommand("playtime");
         if (command != null) {
@@ -210,5 +216,23 @@ public final class PlayTimeRewards extends JavaPlugin {
 
     TopList top() {
         return top;
+    }
+
+    /**
+     * ほかのプラグイン向け(サービスとして登録する関数の中身)。放置を除いた合計プレイ時間(ミリ秒)を返す。
+     * ログイン中の人は、最後に操作した時刻までの分を含む(あとで離席として引かれる分は含まない)。
+     * 記録が無い人は 0、データを読み込めていないときは -1。メインスレッドから呼ぶこと。
+     */
+    @SuppressWarnings("unchecked")
+    private static Class<ToLongFunction<UUID>> playTimeServiceType() {
+        return (Class<ToLongFunction<UUID>>) (Class<?>) ToLongFunction.class;
+    }
+
+    private long activePlayMillis(UUID uuid) {
+        if (!loaded || store == null || tracker == null) {
+            return -1L;
+        }
+        PlayerRecord r = store.get(uuid);
+        return r == null ? 0L : tracker.confirmedTotal(r);
     }
 }

@@ -178,6 +178,18 @@ final class PlayTimeTracker implements Listener {
         return r.total + (s == null ? 0L : s.pending(now));
     }
 
+    /**
+     * 最後に操作した時刻までの合計時間。離席の判定はあとからさかのぼって時間を引くため、
+     * その引かれる可能性のある分(最後の操作より後)は含めない。ほかのプラグイン向け。
+     */
+    long confirmedTotal(PlayerRecord r) {
+        Session s = sessions.get(r.uuid);
+        if (s == null || s.segmentStart < 0L) {
+            return r.total;
+        }
+        return r.total + Math.max(0L, s.lastActivity - s.segmentStart);
+    }
+
     long livePending(PlayerRecord r, long now) {
         Session s = sessions.get(r.uuid);
         return s == null ? 0L : s.pending(now);
