@@ -37,7 +37,7 @@ This plugin tracks players' active play time and rewards them.
 # Installation method
 Please place the .jar file in the Paper plugins folder.
 
-.jar ファイルを Paper の plugins フォルダに置き、サーバーを再起動してください。
+.jar ファイルを Paper の plugins フォルダに置き、`plugman load PlayTimeRewards`(またはサーバーの再起動)をしてください。
 
 # Disclaimer
 Do not assume any responsibility by use. Please use it at your own risk.
